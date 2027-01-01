@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Import products</title>
+<body style="font-family:sans-serif;max-width:420px;margin:auto;padding:16px">
+<h2>Import products</h2>
+<p><input type="password" id="pw" placeholder="Admin password"></p>
+<p><input type="file" id="file" accept=".sql"></p>
+<button onclick="run()">Import</button>
+<p id="msg"></p>
+<script>
+async function post(path, body, token) {
+  const res = await fetch('/api/' + path, { method: 'POST', body: JSON.stringify(body), headers: { Authorization: 'Bearer ' + token } });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+async function run() {
+  const msg = document.getElementById('msg');
+  try {
+    const { token } = await post('login', { password: document.getElementById('pw').value });
+    const text = await document.getElementById('file').files[0].text();
+    const rows = text.split(/\r?\nINSERT INTO products /).slice(1).map(r => r.trim());
+    if (!rows.length) throw new Error('Choose database.sql');
+    for (let i = 0; i < rows.length; i += 40) {
+      await post('import', rows.slice(i, i + 40), token);
+      msg.textContent = Math.min(i + 40, rows.length) + ' / ' + rows.length + ' done';
+    }
+  } catch (e) { msg.textContent = 'Error: ' + e.message; }
+}
+</script>
